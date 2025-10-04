@@ -232,13 +232,13 @@ Waktu processing dihitung dari start hingga end seluruh proses (pakai barrier im
 
 ### 4.1 Correctness
 
-Program versi paralel mampu menghasilkan gambar yang sama dengan serial. Contoh di bawah adalah perbandingan gambar input, serial dengan jml threshold = 6 dan paralel MPI dengan mode 6.
+Program versi paralel mampu menghasilkan gambar yang sama dengan serial. Contoh di bawah adalah perbandingan gambar input, serial dengan jml threshold = 3 dan paralel MPI dengan jml threshold = 3.
 
 Contoh:
 
 | Input Image                     | Serial Output                    | Parallel Output                 |
 | ------------------------------- | -------------------------------- | ------------------------------- |
-| ![input](/test_cases/birds.jpg) | ![serial](/results/serial-6.jpg) | ![parallel](/results/mpi-6.jpg) |
+| ![input](/test_cases/birds.jpg) | ![serial](/results/image/birds/serial-bird.jpg) | ![parallel](/results/image/birds/mpi-birds-4.jpg) |
 
 ### 4.2 Performance Comparison
 
@@ -246,20 +246,31 @@ Contoh:
 
 | Image Name | Input Time (ms) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
 | ---------- | --------------- | -------------------- | ---------------- | --------------- |
-| birds.jpg  | 1               | 19                   | 2                | 22              |
-| fish.jpg   |                 |                      |                  |                 |
-| lion.jpg   |                 |                      |                  |                 |
+| birds.jpg  | 2               | 23                   | 2                | 27              |
+| fish.jpg   | 191             | 2053                 | 199              | 2443            |
+| lion.jpg   | 13              | 223                  | 17               | 253             |
+| snake.jpg  | 19              | 234                  | 22               | 275             |
+| view.jpg   | 43              | 507                  | 40               | 590             |
 
 #### Parallel Version
 
 | Image Name | Core Number | Input Time (ms) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
 | ---------- | ----------- | --------------- | -------------------- | ---------------- | --------------- |
-| birds.jpg  | 2           |                 |                      |                  |                 |
-| birds.jpg  | 4           |                 |                      |                  |                 |
-| birds.jpg  | 8           |                 |                      |                  |                 |
-| fish.jpg   | 2           |                 |                      |                  |                 |
-| fish.jpg   | 4           |                 |                      |                  |                 |
-| fish.jpg   | 8           |                 |                      |                  |                 |
+| birds.jpg  | 2           | 44              | 20                   | 7                | 71              |
+| birds.jpg  | 4           | 31              | 40                   | 3                | 74              |
+| birds.jpg  | 8           | 11              | 111                  | 1                | 123             |
+| fish.jpg   | 2           | 283             | 383                  | 119              | 773             |
+| fish.jpg   | 4           | 286             | 244                  | 122              | 652             |
+| fish.jpg   | 8           | 351             | 327                  | 129              | 807             |
+| lion.jpg   | 2           | 96              | 95                   | 14               | 204             |
+| lion.jpg   | 4           | 49              | 68                   | 22               | 139             |
+| lion.jpg   | 8           | 36              | 123                  | 18               | 177             |
+| snake.jpg  | 2           | 92              | 57                   | 15               | 164             |
+| snake.jpg  | 4           | 52              | 87                   | 19               | 158             |
+| snake.jpg  | 8           | 50              | 108                  | 21               | 179             |
+| view.jpg   | 2           | 125             | 105                  | 31               | 261             |
+| view.jpg   | 4           | 130             | 93                   | 33               | 256             |
+| view.jpg   | 8           | 98              | 160                  | 34               | 292             |
 
 ### 4.3 Speedup and Efficiency
 
