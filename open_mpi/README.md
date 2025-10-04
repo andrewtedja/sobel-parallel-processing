@@ -1,17 +1,15 @@
 # Parallelization Report — Sobel Edge Detection with OpenMPI
 
 ## Team Information
-- **Team ID:**  
-- **Class:**  
+- **Team ID: MyLittleCUDA**  
+- **Class: K3**  
 
 ### Members
-| Name      | Student ID |
-|-----------|------------|
-| Name 1    | ID1        |
-| Name 2    | ID2        |
-| Name 3    | ID3        |
-| ...       | ...        |
-
+| Name                      | Student ID |
+|---------------------------|------------|
+| Andrew Tedjapratama       | 13523142   |
+| Muhammad Farrel Wibowo    | 13523153   |
+| Theo Kurniady             | 13523154   |
 
 
 ## List of Contents
@@ -31,63 +29,38 @@
 
 
 ## 1. Introduction
-Provide a short description of the purpose of this assignment, the Sobel edge detection algorithm in the given code, and the goal of applying OpenMPI parallelization.
-
+Tujuan tugas ini adalah menerapkan Sobel edge detection pada citra grayscale yang telah diberikan dalam serial dengan parallelisasi menggunakan OpenMPI. Program membaca gambar input, menghitung gradien menggunakan kernel Sobel, dan menghasilkan gambar output dengan edge detection. Tujuan parallelisasi adalah mempercepat pemrosesan gambar besar dengan membagi pekerjaan antar beberapa proses MPI.
 
 
 ## 2. Theory: Parallelizable Operations
-Explain which operations or functions in the program can be parallelized and why.  
-Examples:
-- Pixel-by-pixel convolution in the Sobel operator is independent and can be distributed across processes.  
-- Gradient magnitude and thresholding can also be computed in parallel since each pixel is independent.  
-- Image I/O is not parallelized as it does not benefit significantly from MPI.  
+1. Pixel-by-pixel convolution menggunakan kernel Sobel: setiap pixel dapat dihitung independently, sehingga bisa dibagi per baris antar proses.
+
+2. Gradient magnitude dan thresholding: setiap pixel independen, cocok untuk distribusi paralel.
+
+3. Distribusi baris ke setiap rank memungkinkan setiap proses mengerjakan subset baris secara simultan.
+
+4. Broadcast input image: meski ada overhead, diperlukan agar semua proses punya data citra penuh.
 
 
 ## 3. Code Changes and Implementation
 ### 3.1 Parallelization Strategy
-Describe how the workload is divided among MPI processes (e.g., row-wise distribution, block distribution). Mention how many processes you tested.
+Strategi melibatkan pembagian baris ke tiap MPI process (chunk = rows / size).
+Rank 0 mengeksekusi baris 0 sampai chunk-1, rank 1 mengeksekusi baris berikutnya sampau chunk-2, dst.
+Rank selain 0 mengirim hasil lokal (local_result) kembali ke rank 0 menggunakan MPI_Send. Rank 0 menerima menggunakan MPI_Recv dan menggabungkan ke result.
 
 ### 3.2 Code Modifications
-Document the changes you made to the code. Use **before vs after** snippets and provide explanations.
-
-Example:
-
-```cpp
-// Serial version loop
-for (int y = 1; y < in.h - 1; y++) {
-    for (int x = 1; x < in.w - 1; x++) {
-        ...
-    }
-}
-```
-With this
-``` cpp
-// Parallel version with MPI (row distribution example)
-int rowsPerProcess = in.h / world_size;
-int startRow = rank * rowsPerProcess;
-int endRow   = (rank == world_size - 1) ? in.h - 1 : (startRow + rowsPerProcess);
-
-for (int y = startRow; y < endRow; y++) {
-    for (int x = 1; x < in.w - 1; x++) {
-        ...
-    }
-}
-```
-You may also include screenshots of modified sections and highlight the differences.
 
 
 ## 4. Results and Evaluation
 
 ### 4.1 Correctness
-- Did the parallel version produce the same output image as the serial version?  
-- Show example input and output images for both versions.  
+Program versi paralel mampu menghasilkan gambar yang sama dengan serial. Contoh di bawah adalah perbandingan gambar input, serial dengan jml threshold = 6 dan paralel MPI dengan mode 6.
 
-Example (replace with actual images):
+Contoh:
 
 | Input Image | Serial Output | Parallel Output |
 |-------------|---------------|-----------------|
-| ![input](path/to/input.jpg) | ![serial](path/to/serial_output.jpg) | ![parallel](path/to/parallel_output.jpg) |
-
+| ![input](/test_cases/birds.jpg) | ![serial](/results/serial-6.jpg) | ![parallel](/results/mpi-6.jpg) |
 
 
 ### 4.2 Performance Comparison
@@ -95,19 +68,19 @@ Example (replace with actual images):
 #### Serial Version
 | Image Name | Input Time (ms) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
 |------------|-----------------|-----------------------|------------------|-----------------|
-| image1.jpg |                 |                       |                  |                 |
-| image2.jpg |                 |                       |                  |                 |
-| image3.jpg |                 |                       |                  |                 |
+| birds.jpg | 1               | 19                    | 2                | 22              |
+| fish.jpg |                 |                       |                  |                 |
+| lion.jpg |                 |                       |                  |                 |
 
 #### Parallel Version
 | Image Name | Core Number | Input Time (ms) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
 |------------|-------------|-----------------|-----------------------|------------------|-----------------|
-| image1.jpg | 2           |                 |                       |                  |                 |
-| image1.jpg | 4           |                 |                       |                  |                 |
-| image1.jpg | 8           |                 |                       |                  |                 |
-| image2.jpg | 2           |                 |                       |                  |                 |
-| image2.jpg | 4           |                 |                       |                  |                 |
-| image2.jpg | 8           |                 |                       |                  |                 |
+| birds.jpg | 2           |                 |                       |                  |                 |
+| birds.jpg | 4           |                 |                       |                  |                 |
+| birds.jpg | 8           |                 |                       |                  |                 |
+| fish.jpg | 2           |                 |                       |                  |                 |
+| fish.jpg | 4           |                 |                       |                  |                 |
+| fish.jpg | 8           |                 |                       |                  |                 |
 
 
 
