@@ -238,7 +238,7 @@ Contoh:
 
 | Input Image                     | Serial Output                    | Parallel Output                 |
 | ------------------------------- | -------------------------------- | ------------------------------- |
-| ![input](/test_cases/birds.jpg) | ![serial](/results/image/birds/serial-bird.jpg) | ![parallel](/results/image/birds/mpi-birds-4.jpg) |
+| ![input](/test_cases/birds.jpg) | ![serial](/public/serial-bird.jpg) | ![parallel](/public/mpi-birds-4.jpg) |
 
 ### 4.2 Performance Comparison
 
@@ -257,54 +257,138 @@ Contoh:
 | Image Name | Core Number | Input Time (ms) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
 | ---------- | ----------- | --------------- | -------------------- | ---------------- | --------------- |
 | birds.jpg  | 2           | 44              | 20                   | 7                | 71              |
-| birds.jpg  | 4           | 31              | 40                   | 3                | 74              |
-| birds.jpg  | 8           | 11              | 111                  | 1                | 123             |
+|            | 4           | 31              | 40                   | 3                | 74              |
+|            | 8           | 11              | 111                  | 1                | 123             |
 | fish.jpg   | 2           | 283             | 383                  | 119              | 773             |
-| fish.jpg   | 4           | 286             | 244                  | 122              | 652             |
-| fish.jpg   | 8           | 351             | 327                  | 129              | 807             |
+|            | 4           | 286             | 244                  | 122              | 652             |
+|            | 8           | 351             | 327                  | 129              | 807             |
 | lion.jpg   | 2           | 96              | 95                   | 14               | 204             |
-| lion.jpg   | 4           | 49              | 68                   | 22               | 139             |
-| lion.jpg   | 8           | 36              | 123                  | 18               | 177             |
+|            | 4           | 49              | 68                   | 22               | 139             |
+|            | 8           | 36              | 123                  | 18               | 177             |
 | snake.jpg  | 2           | 92              | 57                   | 15               | 164             |
-| snake.jpg  | 4           | 52              | 87                   | 19               | 158             |
-| snake.jpg  | 8           | 50              | 108                  | 21               | 179             |
+|            | 4           | 52              | 87                   | 19               | 158             |
+|            | 8           | 50              | 108                  | 21               | 179             |
 | view.jpg   | 2           | 125             | 105                  | 31               | 261             |
-| view.jpg   | 4           | 130             | 93                   | 33               | 256             |
-| view.jpg   | 8           | 98              | 160                  | 34               | 292             |
+|            | 4           | 130             | 93                   | 33               | 256             |
+|            | 8           | 98              | 160                  | 34               | 292             |
 
 ### 4.3 Speedup and Efficiency
 
 -   **Speedup** = Serial Time / Parallel Time
 -   **Efficiency** = Speedup / Number of Processes
 
+| Image Name | Cores | Serial Time (ms) | Parallel Time (ms) | Speedup | Efficiency |
+| ---------- | ----- | ---------------- | ------------------ | ------- | ---------- |
+| birds.jpg  | 2     | 27               | 71                 | 0.38    | 0.19       |
+|            | 4     | 27               | 74                 | 0.36    | 0.09       |
+|            | 8     | 27               | 123                | 0.22    | 0.03       |
+| fish.jpg   | 2     | 2443             | 773                | 3.16    | 1.58       |
+|            | 4     | 2443             | 652                | 3.75    | 0.94       |
+|            | 8     | 2443             | 807                | 3.03    | 0.38       |
+| lion.jpg   | 2     | 253              | 204                | 1.24    | 0.62       |
+|            | 4     | 253              | 139                | 1.82    | 0.46       |
+|            | 8     | 253              | 177                | 1.43    | 0.18       |
+| snake.jpg  | 2     | 275              | 164                | 1.68    | 0.84       |
+|            | 4     | 275              | 158                | 1.74    | 0.44       |
+|            | 8     | 275              | 179                | 1.54    | 0.19       |
+| view.jpg   | 2     | 590              | 261                | 2.26    | 1.13       |
+|            | 4     | 590              | 256                | 2.30    | 0.58       |
+|            | 8     | 590              | 292                | 2.02    | 0.25       |
+
+
 ## 5. Discussion
 
 -   What worked well in your parallelization approach?
+
+    Distribusi baris yang dilakukan dengan membagi jumlah baris yang sama untuk setiap rank terlihat cukup efektif untuk gambar berukuran besar. Konvolusi per-pixel tetap parallel sehingga setiap proses dapat mengerjakan bagiannya tanpa konflik data.
+
 -   What challenges did you face (data distribution, communication, synchronization)?
+
+    1. Penanganan halo / padding exchange agar konvolusi tetap valid di batas baris.
+    2. Load balancing pada gambar kecil tidak optimal, karena pembagian ke banyak core menghasilkan overhead yang lebih besar daripada waktu komputasi. Contohnya seperti test case birds.
+    3. Komunikasi MPI (send/recv) menambah latensi yang cukup besar, terutama saat jumlah core bertambah.
+
 -   Did you notice any overhead, and how did it affect performance?
+
+    Overhead komunikasi jelas terlihat dari hasil benchmark: untuk gambar kecil, total waktu paralel lebih lambat daripada serial. Hal ini menunjukkan bahwa paralelisasi lebih menguntungkan hanya pada kasus data besar atau lebih dari batas tertentu.
 
 ## 6. Conclusion
 
 Summarize your findings:
 
 -   Was parallelization effective?
+
+    Paralelisasi Sobel dengan MPI efektif hanya pada gambar besar. Pada gambar kecil, serial lebih efisien karena overhead komunikasi MPI mendominasi.
+
 -   Did it improve performance significantly?
+
+    Performa meningkat secara lumayan signifikan pada beberapa test case seperti fish yang mencapai speedup maksimal sebesar ~3.75x dengan 4 core.
+
 -   Any tradeoffs between computation speed and communication overhead?
+
+    Terdapat tradeoff yang jelas antara kecepatan komputasi dan overhead komunikasi. Walaupun paralelisasi membagi beban konvolusi ke banyak proses sehingga waktu komputasi berkurang pada gambar berukuran besar,  hal ini menambah biaya komunikasi berupa distribusi data, pertukaran halo, dan pengumpulan hasil. Pada gambar kecil, overhead komunikasi lebih dominan sehingga versi paralel justru lebih lambat dibanding serial, sedangkan pada gambar besar beban komputasi yang tinggi mampu menutupi biaya komunikasi sehingga paralelisasi MPI memberikan speedup yang signifikan.
+
 
 ## 7. Additional Notes (Optional)
 
 -   Suggestions for further improvement (e.g., using hybrid MPI + OpenMP).
+
+    Optimasi lebih lanjut mungkin dapat dilakukan dengan hybrid parallelization (MPI antar node + OpenMP dalam node) agar overhead komunikasi berkurang.
+
 -   Observations for different input sizes (small vs large images).
--   Any optimizations beyond the basic parallelization.
+
+    Load balancing mungkin bisa ditingkatkan dengan pembagian tugas berbasis dynamic scheduling ketimbang pembagian statis per baris.
+
 
 ## 8. References
-
-List any references you used (books, lecture notes, research papers, or online sources).
+1. https://www.open-mpi.org/doc/
+2. https://www.virtualbox.org/ 
 
 ## 9. How to Run
 
-How to run the programs (compiling and running process must atleast)
+### Serial
+1. Compile
+```bash
+g++ -O2 sobel_serial.cpp -o sobel_serial `pkg-config --cflags --libs opencv4`
+```
+2. Run
+```bash
+time ./serial n input.jpg output.jpg > output.txt
+```
+dengan catatan n = jumlah threshold, n >= 0
 
+### Paralel 
+1. Compile
+```bash
+mpic++ mpi.cpp -o mpi `pkg-config --cflags --libs opencv4`
 ```
 
+2. Run
+#### Versi Normal
+```bash
+mpirun -n 2 ./mpi n input.jpg output.jpg  > output.txt
 ```
+catatan: pada contoh diatas, 2 adalah jumlah core dan n adalah mode.
+
+#### Versi VM
+##### Note: 
+Program akan dijalankan dengan beberapa VM. Pastikan sejumlah VM telah dibuat dengan jumlah core yang diinginkan. (Contoh: kalau ingin menggunakan 8 core, bisa pakai 2 core x 4 VM). Beberapa hal yang harus diperhatikan adalah: 
+
+- Pastikan setiap VM memiliki file .cpp dan hasil compilenya. 
+- VM master (yang ngerun) harus memiliki file bernama hostfile yang berisi ip address dan core dari VM yang akan digunakan untuk run.
+
+    Contoh isi hostfile dari 2 core x 2 VM: 
+```bash
+    192.168.56.101 slots=2
+    192.168.56.102 slots=2
+```
+
+- VM master bisa melakukan koneksi ssh pada semua VM lainnya tanpa dimintai password. 
+
+Tips: kalau ingin membuat banyak VM, buat satu dulu, setup VM nya, lalu linked clone sebanyak yang diinginkan (lebih ringan dari full clone).
+
+Untuk run, jalankan:
+```bash
+mpirun --hostfile hostfile ./mpi n input.jpg output.jpg  > output.txt
+```
+catatan: n adalah mode
