@@ -8,11 +8,6 @@
 
 #include <omp.h>
 
-// g++ mp.cpp -fopenmp -o mp `pkg-config --cflags --libs opencv4`
-// ./mp 0 ../test_cases/birds.jpg out.jpg > out.txt
-// OMP_NUM_THREADS=4 ./mp 0 ../test_cases/birds.jpg output1.jpg > output1.txt
-// export OMP_NUM_THREADS=4
-
 // image struct
 struct Image
 {
@@ -28,7 +23,9 @@ Image loadJPG(const std::string &f)
     cv::Mat mat = cv::imread(f, cv::IMREAD_GRAYSCALE);
     if (mat.empty())
         throw std::runtime_error("Failed to load image");
+
     Image img{mat.cols, mat.rows, std::vector<unsigned char>(mat.cols * mat.rows)};
+
 #pragma omp parallel for
     for (int y = 0; y < mat.rows; y++)
         for (int x = 0; x < mat.cols; x++)
@@ -47,31 +44,24 @@ void saveJPG(const Image &img, const std::string &f)
 }
 
 // implementasi algorimta nya
-Image sobel(const Image &in, int mode, const std::vector<int> &thresholds, int num_threads)
+Image sobel(const Image &in, int mode, const std::vector<int> &thresholds)
 {
     int Gx[3][3] = {{-1, 0, 1}, {-2, 0, 2}, {-1, 0, 1}};
     int Gy[3][3] = {{1, 2, 1}, {0, 0, 0}, {-1, -2, -1}};
     Image out = in;
 
-    // DEBUG (num of threads active)
-#pragma omp parallel
-    {
-        if (omp_get_thread_num() == 0)
-        {
-            std::cerr << "[DEBUG] OpenMP aktif dengan "
-                      << omp_get_num_threads() << " threads\n";
-        }
-    }
-
-#pragma omp parallel for num_threads(num_threads) collapse(2)
+#pragma omp parallel for collapse(2) schedule(static)
     for (int y = 1; y < in.h - 1; y++)
     {
         for (int x = 1; x < in.w - 1; x++)
         {
             int sx = 0, sy = 0;
+
+            // #pragma omp simd reduction(+ : sx, sy)
             for (int ky = -1; ky <= 1; ky++)
                 for (int kx = -1; kx <= 1; kx++)
                 {
+
                     int px = in.at(x + kx, y + ky);
                     sx += px * Gx[ky + 1][kx + 1];
                     sy += px * Gy[ky + 1][kx + 1];
@@ -116,7 +106,6 @@ int main(int argc, char *argv[])
     int n = std::stoi(argv[1]);
     std::string inputFile = argv[2];
     std::string outputFile = argv[3];
-    int num_threads = (argc > 4 ? std::stoi(argv[4]) : omp_get_max_threads());
 
     if (n < 0)
     {
@@ -149,7 +138,7 @@ int main(int argc, char *argv[])
     auto t0 = std::chrono::high_resolution_clock::now();
     Image img = loadJPG(inputFile);
     auto t1 = std::chrono::high_resolution_clock::now();
-    Image res = sobel(img, mode, thresholds, num_threads);
+    Image res = sobel(img, mode, thresholds);
     auto t2 = std::chrono::high_resolution_clock::now();
     saveJPG(res, outputFile);
     auto t3 = std::chrono::high_resolution_clock::now();
@@ -176,3 +165,8 @@ int main(int argc, char *argv[])
     std::cout << "  Output     : " << tOutput << "\n";
     std::cout << "======================================================\n";
 }
+
+// g++ mp.cpp -fopenmp -o mp `pkg-config --cflags --libs opencv4`
+// ./mp 0 ../test_cases/birds.jpg out.jpg > out.txt
+// (Langsung) OMP_NUM_THREADS=4 ./mp 0 ../test_cases/birds.jpg output1.jpg > output1.txt
+// (Manual) export OMP_NUM_THREADS=4
