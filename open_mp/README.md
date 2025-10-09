@@ -116,7 +116,7 @@ for (int y = 0; y < mat.rows; y++)
 
 Logika thresholding tidak berubah, namun tetap dijalankan dalam loop paralel:
 
-````cpp
+```cpp
 if (mode == 0)
     out.at(x, y) = (g > 255) ? 255 : g;
 else if (mode == 1)
@@ -125,7 +125,8 @@ else {
     int idx = 0;
     while (idx < thresholds.size() && g > thresholds[idx]) idx++;
     out.at(x, y) = (255 * idx) / thresholds.size();
-}```
+}
+```
 
 ## 4. Results and Evaluation
 
@@ -133,63 +134,150 @@ else {
 
 Hasil output dari OpenMP identik dengan versi serial di semua mode (n = 0, n = 1, dan n > 1).
 
-Example (replace with actual images):
-
-| Input Image                 | Serial Output                        | Parallel Output                          |
-| --------------------------- | ------------------------------------ | ---------------------------------------- |
-| ![input](path/to/input.jpg) | ![serial](path/to/serial_output.jpg) | ![parallel](path/to/parallel_output.jpg) |
+| Input Image                    | Serial Output                             | Parallel Output                         |
+| ------------------------------ | ----------------------------------------- | --------------------------------------- |
+| ![input](/test_cases/lion.jpg) | ![serial](/public/for-mp/serial-lion.jpg) | ![parallel](/public/for-mp/mp-lion.jpg) |
 
 ### 4.2 Performance Comparison
+Seluruh pengujian performa dilakukan pada mode 2 (multi-level threshold).
 
 #### Serial Version
 
 | Image Name | Input Time (ms) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
 | ---------- | --------------- | -------------------- | ---------------- | --------------- |
-| image1.jpg |                 |                      |                  |                 |
-| image2.jpg |                 |                      |                  |                 |
-| image3.jpg |                 |                      |                  |                 |
+| birds.jpg  | 2               | 23                   | 2                | 27              |
+| fish.jpg   | 191             | 2053                 | 199              | 2443            |
+| lion.jpg   | 13              | 223                  | 17               | 253             |
+| snake.jpg  | 19              | 234                  | 22               | 275             |
+| view.jpg   | 43              | 507                  | 40               | 590             |
 
 #### Parallel Version
-
 | Image Name | Core Number | Input Time (ms) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
 | ---------- | ----------- | --------------- | -------------------- | ---------------- | --------------- |
-| image1.jpg | 2           |                 |                      |                  |                 |
-| image1.jpg | 4           |                 |                      |                  |                 |
-| image1.jpg | 8           |                 |                      |                  |                 |
-| image2.jpg | 2           |                 |                      |                  |                 |
-| image2.jpg | 4           |                 |                      |                  |                 |
-| image2.jpg | 8           |                 |                      |                  |                 |
+| birds.jpg  | 2           | 7               | 5                    | 3                | 15              |
+|            | 4           | 8               | 3                    | 4                | 15              |
+|            | 8           | 9               | 2                    | 4                | 15              |
+| fish.jpg   | 2           | 128             | 627                  | 61               | 816             |
+|            | 4           | 129             | 395                  | 45               | 569             |
+|            | 8           | 117             | 269                  | 43               | 429             |
+| lion.jpg   | 2           | 12              | 63                   | 16               | 91              |
+|            | 4           | 12              | 31                   | 20               | 63              |
+|            | 8           | 13              | 21                   | 22               | 56              |
+| snake.jpg  | 2           | 27              | 67                   | 40               | 134             |
+|            | 4           | 25              | 33                   | 45               | 103             |
+|            | 8           | 25              | 29                   | 43               | 97              |
+| view.jpg   | 2           | 44              | 146                  | 37               | 227             |
+|            | 4           | 37              | 80                   | 31               | 148             |
+|            | 8           | 39              | 63                   | 32               | 134             |
+
 
 ### 4.3 Speedup and Efficiency
 
 -   **Speedup** = Serial Time / Parallel Time
 -   **Efficiency** = Speedup / Number of Processes
 
+| Image Name | Cores | Serial Time (ms) | Parallel Time (ms) | Speedup | Efficiency |
+| ---------- | ----- | ---------------- | ------------------ | ------- | ---------- |
+| birds.jpg  | 2     | 27               | 15                 | 1.80    | 0.90       |
+|            | 4     | 27               | 15                 | 1.80    | 0.45       |
+|            | 8     | 27               | 15                 | 1.80    | 0.23       |
+| fish.jpg   | 2     | 2443             | 816                | 2.99    | 1.50       |
+|            | 4     | 2443             | 569                | 4.29    | 1.07       |
+|            | 8     | 2443             | 429                | 5.69    | 0.71       |
+| lion.jpg   | 2     | 253              | 91                 | 2.78    | 1.39       |
+|            | 4     | 253              | 63                 | 4.02    | 1.01       |
+|            | 8     | 253              | 56                 | 4.52    | 0.56       |
+| snake.jpg  | 2     | 275              | 134                | 2.05    | 1.02       |
+|            | 4     | 275              | 103                | 2.67    | 0.67       |
+|            | 8     | 275              | 97                 | 2.84    | 0.36       |
+| view.jpg   | 2     | 590              | 227                | 2.60    | 1.30       |
+|            | 4     | 590              | 148                | 3.99    | 1.00       |
+|            | 8     | 590              | 134                | 4.40    | 0.55       |
+
 ## 5. Discussion
 
--   What worked well in your parallelization approach?
--   What challenges did you face (data distribution, communication, synchronization)?
--   Did you notice any overhead, and how did it affect performance?
+### What worked well:
+
+Paralelisasi Sibel Detection menggunakan OpenMP terbukti efektif dalam meningkatkan kinerja di semua citra yang diuji. Untuk citra yang lebih besar (misalnya, fish.jpg, view.jpg), total waktu eksekusi berkurang hingga 5,7 kali lipat pada 8 core, menunjukkan skalabilitas yang kuat dan distribusi beban yang efisien. Namun, untuk citra yang lebih kecil seperti birds.jpg, overhead manajemen utas mendominasi, sehingga menghasilkan sedikit atau bahkan tidak ada peningkatan kecepatan.
+
+Dalam beberapa kasus (misalnya, fish.jpg, lion.jpg), efisiensinya melebihi 1,0, yang dapat terjadi karena operasi I/O yang tumpang tindih dan manfaat lokalitas cache ketika working set berada di cache L2/L3. Namun, seiring bertambahnya jumlah thread, manfaatnya berkurang karena saturasi bandwidth memori. Penjadwalan statis tetap optimal karena kernel Sobel menghitung pekerjaan seragam per piksel.
+
+Secara keseluruhan, OpenMP memberikan akselerasi yang signifikan dengan perubahan kode yang minimal, menunjukkan keunggulan paralelisme shared memory.
+
+Dalam tabel berikut, disediakan short *Performance Graph Summary - Speedup vs Core Count* (dibulatkan 1 angka dibelakang koma) untuk setiap gambar dengan jumlah core berbeda, untuk lebih mudah membandingkan efektivitas paralelisasi.
+| Cores | birds | fish | lion | snake | view |
+| ----- | ----- | ---- | ---- | ----- | ---- |
+| 2     | 1.8   | 3.0  | 2.8  | 2.0   | 2.6  |
+| 4     | 1.8   | 4.3  | 4.0  | 2.7   | 4.0  |
+| 8     | 1.8   | 5.7  | 4.5  | 2.8   | 4.4  |
+
+
+### Challenges:
+
+-   False sharing antar cache line saat banyak thread menulis berdekatan.
+-   Penurunan efisiensi di gambar kecil (overhead thread > waktu komputasi).
+-   Memory bandwidth menjadi bottleneck pada gambar besar.
+
+### Overhead:
+
+Kecil dibanding MPI karena tanpa komunikasi, tapi thread management tetap ada — terutama saat jumlah thread terlalu banyak untuk workload kecil.
 
 ## 6. Conclusion
 
-Summarize your findings:
+Paralelisasi algoritma Sobel Edge Detection menggunakan OpenMP terbukti efektif dalam meningkatkan performa program secara signifikan. Hasil pengujian menunjukkan bahwa untuk citra berukuran besar seperti fish.jpg dan view.jpg, waktu eksekusi total dapat dipercepat hingga 5,7× dengan 8 core, dengan efisiensi berkisar antara 0,5–1,0~ tergantung ukuran citra. 
 
--   Was parallelization effective?
--   Did it improve performance significantly?
--   Any tradeoffs between computation speed and communication overhead?
+Namun, untuk citra berukuran kecil seperti birds.jpg, overhead manajemen thread dan pembagian tugas yang terlalu halus menyebabkan peningkatan performa yang minim.  Secara umum, OpenMP memberikan akselerasi substansial dengan perubahan kode yang relatif kecil dibandingkan versi serial,  menunjukkan bahwa pendekatan shared-memory parallelism sangat efektif untuk workload pixel-level seperti Sobel Edge Detection.
+
+Trade-off utama terdapat pada penurunan efisiensi ketika jumlah thread melebihi ukuran workload yang ideal, serta potensi bottleneck pada bandwidth memori saat jumlah core tinggi.  Secara keseluruhan, hasil ini memperlihatkan bahwa OpenMP adalah solusi yang efisien dan scalable untuk pemrosesan berbasis CPU multicore.
 
 ## 7. Additional Notes (Optional)
 
--   Suggestions for further improvement (e.g., using hybrid MPI + OpenMP).
--   Observations for different input sizes (small vs large images).
--   Any optimizations beyond the basic parallelization.
+-   Bisa dikombinasikan dengan MPI (Hybrid Model) untuk cluster multi-node.
+-   Uji variasi schedule(dynamic) dapat meningkatkan load balancing untuk gambar tidak seragam.
+-   Selain schedule(static) dan collapse(2), beberapa variasi pragma seperti schedule(guided) dan schedule(static) telah diuji.
+Hasil pengujian menunjukkan bahwa untuk workload Sobel yang relatif seragam per-pixel, schedule(static) memberikan performa paling cepat (dan juga lebih rendah overhead dibanding dynamic), walaupun perbedaannya hanya sedikit dalam waktu eksekusi.
 
 ## 8. References
 
-List any references you used (books, lecture notes, research papers, or online sources).
+https://www.openmp.org/resources/tutorials-articles/
+https://610yilingliu.github.io/2020/07/15/ScheduleinOpenMP/
+https://www.geeksforgeeks.org/installation-guide/openmp-introduction-with-installation-guide/
 
 ## 9. How to Run
 
-How to run the programs (compiling and running process must atleast)
-````
+### Compile
+
+```bash
+cd open_mp
+g++ mp.cpp -fopenmp -o mp `pkg-config --cflags --libs opencv4`
+```
+
+### Run
+
+```bash
+./mp n input.jpg output.jpg > output.txt
+```
+
+n = 0 → gradient magnitude
+
+n = 1 → binary threshold
+
+n > 1 → multi-level threshold
+
+### Control number of threads
+
+```bash
+export OMP_NUM_THREADS=4
+
+# or
+
+OMP_NUM_THREADS=4 ./mp 0 ../test_cases/fish.jpg output.jpg > output.txt
+```
+
+Contoh Langsung (Tambahan)
+```bash
+(Compile Serial) g++ mp.cpp -fopenmp -o mp `pkg-config --cflags --libs opencv4`
+(Compile Parallel) ./mp 0 ../test_cases/lion.jpg out.jpg > out.txt
+(Langsung) OMP_NUM_THREADS=4 ./mp 2 ../test_cases/lion.jpg output1.jpg > output1.txt
+(Manual) export OMP_NUM_THREADS=4
+```

@@ -236,9 +236,9 @@ Program versi paralel mampu menghasilkan gambar yang sama dengan serial. Contoh 
 
 Contoh:
 
-| Input Image                     | Serial Output                    | Parallel Output                 |
-| ------------------------------- | -------------------------------- | ------------------------------- |
-| ![input](/test_cases/birds.jpg) | ![serial](/public/serial-bird.jpg) | ![parallel](/public/mpi-birds-4.jpg) |
+| Input Image                     | Serial Output                              | Parallel Output                              |
+| ------------------------------- | ------------------------------------------ | -------------------------------------------- |
+| ![input](/test_cases/birds.jpg) | ![serial](/public/for-mpi/serial-bird.jpg) | ![parallel](/public/for-mpi/mpi-birds-4.jpg) |
 
 ### 4.2 Performance Comparison
 
@@ -295,7 +295,6 @@ Contoh:
 |            | 4     | 590              | 256                | 2.30    | 0.58       |
 |            | 8     | 590              | 292                | 2.02    | 0.25       |
 
-
 ## 5. Discussion
 
 -   What worked well in your parallelization approach?
@@ -326,8 +325,7 @@ Summarize your findings:
 
 -   Any tradeoffs between computation speed and communication overhead?
 
-    Terdapat tradeoff yang jelas antara kecepatan komputasi dan overhead komunikasi. Walaupun paralelisasi membagi beban konvolusi ke banyak proses sehingga waktu komputasi berkurang pada gambar berukuran besar,  hal ini menambah biaya komunikasi berupa distribusi data, pertukaran halo, dan pengumpulan hasil. Pada gambar kecil, overhead komunikasi lebih dominan sehingga versi paralel justru lebih lambat dibanding serial, sedangkan pada gambar besar beban komputasi yang tinggi mampu menutupi biaya komunikasi sehingga paralelisasi MPI memberikan speedup yang signifikan.
-
+    Terdapat tradeoff yang jelas antara kecepatan komputasi dan overhead komunikasi. Walaupun paralelisasi membagi beban konvolusi ke banyak proses sehingga waktu komputasi berkurang pada gambar berukuran besar, hal ini menambah biaya komunikasi berupa distribusi data, pertukaran halo, dan pengumpulan hasil. Pada gambar kecil, overhead komunikasi lebih dominan sehingga versi paralel justru lebih lambat dibanding serial, sedangkan pada gambar besar beban komputasi yang tinggi mampu menutupi biaya komunikasi sehingga paralelisasi MPI memberikan speedup yang signifikan.
 
 ## 7. Additional Notes (Optional)
 
@@ -339,56 +337,71 @@ Summarize your findings:
 
     Load balancing mungkin bisa ditingkatkan dengan pembagian tugas berbasis dynamic scheduling ketimbang pembagian statis per baris.
 
-
 ## 8. References
+
 1. https://www.open-mpi.org/doc/
-2. https://www.virtualbox.org/ 
+2. https://www.virtualbox.org/
 
 ## 9. How to Run
 
 ### Serial
+
 1. Compile
+
 ```bash
 g++ -O2 sobel_serial.cpp -o sobel_serial `pkg-config --cflags --libs opencv4`
 ```
+
 2. Run
+
 ```bash
 time ./serial n input.jpg output.jpg > output.txt
 ```
+
 dengan catatan n = jumlah threshold, n >= 0
 
-### Paralel 
+### Paralel
+
 1. Compile
+
 ```bash
 mpic++ mpi.cpp -o mpi `pkg-config --cflags --libs opencv4`
 ```
 
 2. Run
+
 #### Versi Normal
+
 ```bash
 mpirun -n 2 ./mpi n input.jpg output.jpg  > output.txt
 ```
+
 catatan: pada contoh diatas, 2 adalah jumlah core dan n adalah mode.
 
 #### Versi VM
-##### Note: 
-Program akan dijalankan dengan beberapa VM. Pastikan sejumlah VM telah dibuat dengan jumlah core yang diinginkan. (Contoh: kalau ingin menggunakan 8 core, bisa pakai 2 core x 4 VM). Beberapa hal yang harus diperhatikan adalah: 
 
-- Pastikan setiap VM memiliki file .cpp dan hasil compilenya. 
-- VM master (yang ngerun) harus memiliki file bernama hostfile yang berisi ip address dan core dari VM yang akan digunakan untuk run.
+##### Note:
 
-    Contoh isi hostfile dari 2 core x 2 VM: 
+Program akan dijalankan dengan beberapa VM. Pastikan sejumlah VM telah dibuat dengan jumlah core yang diinginkan. (Contoh: kalau ingin menggunakan 8 core, bisa pakai 2 core x 4 VM). Beberapa hal yang harus diperhatikan adalah:
+
+-   Pastikan setiap VM memiliki file .cpp dan hasil compilenya.
+-   VM master (yang ngerun) harus memiliki file bernama hostfile yang berisi ip address dan core dari VM yang akan digunakan untuk run.
+
+    Contoh isi hostfile dari 2 core x 2 VM:
+
 ```bash
     192.168.56.101 slots=2
     192.168.56.102 slots=2
 ```
 
-- VM master bisa melakukan koneksi ssh pada semua VM lainnya tanpa dimintai password. 
+-   VM master bisa melakukan koneksi ssh pada semua VM lainnya tanpa dimintai password.
 
 Tips: kalau ingin membuat banyak VM, buat satu dulu, setup VM nya, lalu linked clone sebanyak yang diinginkan (lebih ringan dari full clone).
 
 Untuk run, jalankan:
+
 ```bash
 mpirun --hostfile hostfile ./mpi n input.jpg output.jpg  > output.txt
 ```
+
 catatan: n adalah mode
