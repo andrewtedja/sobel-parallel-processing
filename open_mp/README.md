@@ -118,14 +118,27 @@ Logika thresholding tidak berubah, namun tetap dijalankan dalam loop paralel:
 
 ```cpp
 if (mode == 0)
-    out.at(x, y) = (g > 255) ? 255 : g;
-else if (mode == 1)
-    out.at(x, y) = (g > thresholds[0]) ? 0 : 255;
-else {
-    int idx = 0;
-    while (idx < thresholds.size() && g > thresholds[idx]) idx++;
-    out.at(x, y) = (255 * idx) / thresholds.size();
-}
+    {
+        out.at(x, y) = (g > 255) ? 255 : g;
+    }
+    else if (mode == 1)
+    {
+        out.at(x, y) = (g > thresholds[0]) ? 0 : 255;
+    }
+    else
+    {
+        int bins = thresholds.size() + 1;
+        std::vector<int> levels(bins);
+        for (int i = 0; i < bins; i++)
+        {
+            levels[i] = (255 * i) / (bins - 1);
+        }
+
+        int idx = 0;
+        while (idx < thresholds.size() && g > thresholds[idx])
+            idx++;
+        out.at(x, y) = levels[idx];
+    }
 ```
 
 ## 4. Results and Evaluation
@@ -139,6 +152,7 @@ Hasil output dari OpenMP identik dengan versi serial di semua mode (n = 0, n = 1
 | ![input](/test_cases/lion.jpg) | ![serial](/public/for-mp/serial-lion.jpg) | ![parallel](/public/for-mp/mp-lion.jpg) |
 
 ### 4.2 Performance Comparison
+
 Seluruh pengujian performa dilakukan pada mode 2 (multi-level threshold).
 
 #### Serial Version
@@ -152,6 +166,7 @@ Seluruh pengujian performa dilakukan pada mode 2 (multi-level threshold).
 | view.jpg   | 43              | 507                  | 40               | 590             |
 
 #### Parallel Version
+
 | Image Name | Core Number | Input Time (ms) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
 | ---------- | ----------- | --------------- | -------------------- | ---------------- | --------------- |
 | birds.jpg  | 2           | 7               | 5                    | 3                | 15              |
@@ -169,7 +184,6 @@ Seluruh pengujian performa dilakukan pada mode 2 (multi-level threshold).
 | view.jpg   | 2           | 44              | 146                  | 37               | 227             |
 |            | 4           | 37              | 80                   | 31               | 148             |
 |            | 8           | 39              | 63                   | 32               | 134             |
-
 
 ### 4.3 Speedup and Efficiency
 
@@ -198,19 +212,18 @@ Seluruh pengujian performa dilakukan pada mode 2 (multi-level threshold).
 
 ### What worked well:
 
-Paralelisasi Sibel Detection menggunakan OpenMP terbukti efektif dalam meningkatkan kinerja di semua citra yang diuji. Untuk citra yang lebih besar (misalnya, fish.jpg, view.jpg), total waktu eksekusi berkurang hingga 5,7 kali lipat pada 8 core, menunjukkan skalabilitas yang kuat dan distribusi beban yang efisien. Namun, untuk citra yang lebih kecil seperti birds.jpg, overhead manajemen utas mendominasi, sehingga menghasilkan sedikit atau bahkan tidak ada peningkatan kecepatan.
+Paralelisasi Sibel Detection menggunakan OpenMP terbukti efektif dalam meningkatkan kinerja di semua citra yang diuji. Untuk citra yang lebih besar (misalnya, fish.jpg, view.jpg), total waktu eksekusi berkurang hingga 5-7x lipat pada 8 core, menunjukkan skalabilitas yang kuat dan distribusi beban yang efisien. Namun, untuk citra yang lebih kecil seperti birds.jpg, overhead manajemen utas mendominasi, sehingga menghasilkan sedikit atau bahkan tidak ada peningkatan kecepatan.
 
 Dalam beberapa kasus (misalnya, fish.jpg, lion.jpg), efisiensinya melebihi 1,0, yang dapat terjadi karena operasi I/O yang tumpang tindih dan manfaat lokalitas cache ketika working set berada di cache L2/L3. Namun, seiring bertambahnya jumlah thread, manfaatnya berkurang karena saturasi bandwidth memori. Penjadwalan statis tetap optimal karena kernel Sobel menghitung pekerjaan seragam per piksel.
 
 Secara keseluruhan, OpenMP memberikan akselerasi yang signifikan dengan perubahan kode yang minimal, menunjukkan keunggulan paralelisme shared memory.
 
-Dalam tabel berikut, disediakan short *Performance Graph Summary - Speedup vs Core Count* (dibulatkan 1 angka dibelakang koma) untuk setiap gambar dengan jumlah core berbeda, untuk lebih mudah membandingkan efektivitas paralelisasi.
+Dalam tabel berikut, disediakan short _Performance Graph Summary - Speedup vs Core Count_ (dibulatkan 1 angka dibelakang koma) untuk setiap gambar dengan jumlah core berbeda, untuk lebih mudah membandingkan efektivitas paralelisasi.
 | Cores | birds | fish | lion | snake | view |
 | ----- | ----- | ---- | ---- | ----- | ---- |
-| 2     | 1.8   | 3.0  | 2.8  | 2.0   | 2.6  |
-| 4     | 1.8   | 4.3  | 4.0  | 2.7   | 4.0  |
-| 8     | 1.8   | 5.7  | 4.5  | 2.8   | 4.4  |
-
+| 2 | 1.8 | 3.0 | 2.8 | 2.0 | 2.6 |
+| 4 | 1.8 | 4.3 | 4.0 | 2.7 | 4.0 |
+| 8 | 1.8 | 5.7 | 4.5 | 2.8 | 4.4 |
 
 ### Challenges:
 
@@ -224,24 +237,24 @@ Kecil dibanding MPI karena tanpa komunikasi, tapi thread management tetap ada �
 
 ## 6. Conclusion
 
-Paralelisasi algoritma Sobel Edge Detection menggunakan OpenMP terbukti efektif dalam meningkatkan performa program secara signifikan. Hasil pengujian menunjukkan bahwa untuk citra berukuran besar seperti fish.jpg dan view.jpg, waktu eksekusi total dapat dipercepat hingga 5,7× dengan 8 core, dengan efisiensi berkisar antara 0,5–1,0~ tergantung ukuran citra. 
+Paralelisasi algoritma Sobel Edge Detection menggunakan OpenMP terbukti efektif dalam meningkatkan performa program secara signifikan. Hasil pengujian menunjukkan bahwa untuk citra berukuran besar seperti fish.jpg dan view.jpg, waktu eksekusi total dapat dipercepat hingga 5-7x dengan 8 core, dengan efisiensi berkisar antara 0,5–1,0~ tergantung ukuran citra.
 
-Namun, untuk citra berukuran kecil seperti birds.jpg, overhead manajemen thread dan pembagian tugas yang terlalu halus menyebabkan peningkatan performa yang minim.  Secara umum, OpenMP memberikan akselerasi substansial dengan perubahan kode yang relatif kecil dibandingkan versi serial,  menunjukkan bahwa pendekatan shared-memory parallelism sangat efektif untuk workload pixel-level seperti Sobel Edge Detection.
+Namun, untuk citra berukuran kecil seperti birds.jpg, overhead manajemen thread dan pembagian tugas yang terlalu halus menyebabkan peningkatan performa yang minim. Secara umum, OpenMP memberikan akselerasi substansial dengan perubahan kode yang relatif kecil dibandingkan versi serial, menunjukkan bahwa pendekatan shared-memory parallelism sangat efektif untuk workload pixel-level seperti Sobel Edge Detection.
 
-Trade-off utama terdapat pada penurunan efisiensi ketika jumlah thread melebihi ukuran workload yang ideal, serta potensi bottleneck pada bandwidth memori saat jumlah core tinggi.  Secara keseluruhan, hasil ini memperlihatkan bahwa OpenMP adalah solusi yang efisien dan scalable untuk pemrosesan berbasis CPU multicore.
+Trade-off utama terdapat pada penurunan efisiensi ketika jumlah thread melebihi ukuran workload yang ideal, serta potensi bottleneck pada bandwidth memori saat jumlah core tinggi. Secara keseluruhan, hasil ini memperlihatkan bahwa OpenMP adalah solusi yang efisien dan scalable untuk pemrosesan berbasis CPU multicore.
 
 ## 7. Additional Notes (Optional)
 
 -   Bisa dikombinasikan dengan MPI (Hybrid Model) untuk cluster multi-node.
 -   Uji variasi schedule(dynamic) dapat meningkatkan load balancing untuk gambar tidak seragam.
 -   Selain schedule(static) dan collapse(2), beberapa variasi pragma seperti schedule(guided) dan schedule(static) telah diuji.
-Hasil pengujian menunjukkan bahwa untuk workload Sobel yang relatif seragam per-pixel, schedule(static) memberikan performa paling cepat (dan juga lebih rendah overhead dibanding dynamic), walaupun perbedaannya hanya sedikit dalam waktu eksekusi.
+    Hasil pengujian menunjukkan bahwa untuk workload Sobel yang relatif seragam per-pixel, schedule(static) memberikan performa paling cepat (dan juga lebih rendah overhead dibanding dynamic), walaupun perbedaannya hanya sedikit dalam waktu eksekusi.
 
 ## 8. References
 
-https://www.openmp.org/resources/tutorials-articles/
-https://610yilingliu.github.io/2020/07/15/ScheduleinOpenMP/
-https://www.geeksforgeeks.org/installation-guide/openmp-introduction-with-installation-guide/
+-   https://www.openmp.org/resources/tutorials-articles/
+-   https://610yilingliu.github.io/2020/07/15/ScheduleinOpenMP/
+-   https://www.geeksforgeeks.org/installation-guide/openmp-introduction-with-installation-guide/
 
 ## 9. How to Run
 
@@ -272,12 +285,4 @@ export OMP_NUM_THREADS=4
 # or
 
 OMP_NUM_THREADS=4 ./mp 0 ../test_cases/fish.jpg output.jpg > output.txt
-```
-
-Contoh Langsung (Tambahan)
-```bash
-(Compile Serial) g++ mp.cpp -fopenmp -o mp `pkg-config --cflags --libs opencv4`
-(Compile Parallel) ./mp 0 ../test_cases/lion.jpg out.jpg > out.txt
-(Langsung) OMP_NUM_THREADS=4 ./mp 2 ../test_cases/lion.jpg output1.jpg > output1.txt
-(Manual) export OMP_NUM_THREADS=4
 ```
